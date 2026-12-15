@@ -1,0 +1,66 @@
+-- Создаение схемы
+CREATE SCHEMA lab_obj_09;
+SET search_path TO lab_obj_09;
+
+-- Исходная таблица
+CREATE TABLE shipment_flat (
+    shipment_id integer PRIMARY KEY,
+    title text, --название
+    supplier text, --поставщик
+    branch text, --пункт приема 
+    box_count integer --кол-во коробок  
+);
+INSERT INTO shipment_flat VALUES
+    (10, 'Партия А', 'Север', 'Центральный', 8),
+    (20, 'Партия Б', 'Восток', 'Центральный', 14),
+    (30, 'Партия В', 'Север', 'Вокзальный', 12);
+	
+SELECT * FROM shipment_flat ORDER BY shipment_id;
+
+--  Создание домена
+CREATE DOMAIN box_count_t AS integer
+    CHECK (VALUE BETWEEN 1 AND 200);
+
+SELECT 12::box_count_t;
+
+-- Составной тип
+CREATE TYPE shipment_info AS (
+    supplier text, --первое поле
+    branch text, --второе поле
+    box_count box_count_t --третье поле
+);
+-- Итоговая таблица
+CREATE TABLE shipment (
+    shipment_id integer PRIMARY KEY,
+    title text,
+    delivery shipment_info
+);
+SELECT ROW('Север', 'Центральный', 8)::shipment_info;
+
+-- Перенос строк
+INSERT INTO shipment (shipment_id, title, delivery)
+SELECT shipment_id, title, ROW(supplier, branch, box_count)::shipment_info
+FROM shipment_flat;
+
+-- Весь составной столбец
+SELECT shipment_id, title, delivery
+FROM shipment
+ORDER BY shipment_id;
+
+-- Поля по отдельности
+SELECT shipment_id, title,
+       (delivery).supplier,
+       (delivery).branch,
+       (delivery).box_count
+FROM shipment
+ORDER BY shipment_id;
+
+-- Предметный запрос: Север и >= 10 коробок
+SELECT shipment_id, title
+FROM shipment
+WHERE (delivery).supplier = 'Север'
+  AND (delivery).box_count >= 10
+ORDER BY shipment_id;
+
+--Подсчет строк 
+SELECT count(*) FROM shipment;
