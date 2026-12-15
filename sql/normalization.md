@@ -69,3 +69,75 @@
 •	ПозицииПоставок.Препарат → Препараты.Препарат
 
 Проверка БКНФ. Каждое отношение имеет простой ключ (Поставщики, Поставки, Производители, Препараты) — БКНФ выполняется автоматически. В ПозицииПоставок единственная нетривиальная зависимость — (Поставка, Препарат) → Количество, детерминант — весь ключ, значит БКНФ выполнена. Все итоговые отношения в БКНФ.
+
+##7. Реализация в PostgreSQL. 
+'Исходная таблица 
+CREATE SCHEMA IF NOT EXISTS normalization;
+SET search_path TO normalization;
+
+--Исходная таблица(1НФ)
+CREATE TABLE normalization.source_data (
+    supply_code        text    NOT NULL,   -- Поставка
+    supplier_code      text    NOT NULL,   -- Поставщик
+    supplier_name      text    NOT NULL,   -- НазваниеПоставщика
+    drug_code          text    NOT NULL,   -- Препарат
+    drug_name          text    NOT NULL,   -- НазваниеПрепарата
+    manufacturer_code  text    NOT NULL,   -- Производитель
+    manufacturer_name  text    NOT NULL,   -- НазваниеПроизводителя
+    quantity           integer NOT NULL,   -- Количество
+    PRIMARY KEY (supply_code, drug_code)
+);
+INSERT INTO normalization.source_data VALUES
+('П1','С1','Вектор','Л1','Парацетамол','М1','ФармА',100),
+('П1','С1','Вектор','Л2','Ибупрофен',  'М2','ФармБ', 50),
+('П2','С2','Орион', 'Л1','Парацетамол','М1','ФармА', 80),
+('П3','С1','Вектор','Л2','Ибупрофен',  'М2','ФармБ', 60);'
+
+##Нормализированнве таблицы 
+--Итоговые таблицы (3НФ / БКНФ) 
+CREATE TABLE normalization.suppliers (
+    supplier_code  text PRIMARY KEY,
+    supplier_name  text NOT NULL
+);
+
+CREATE TABLE normalization.supplies (
+    supply_code    text PRIMARY KEY,
+    supplier_code  text NOT NULL REFERENCES normalization.suppliers(supplier_code)
+);
+
+CREATE TABLE normalization.manufacturers (
+    manufacturer_code  text PRIMARY KEY,
+    manufacturer_name  text NOT NULL
+);
+
+CREATE TABLE normalization.drugs (
+    drug_code          text PRIMARY KEY,
+    drug_name          text NOT NULL,
+    manufacturer_code  text NOT NULL REFERENCES normalization.manufacturers(manufacturer_code)
+);
+
+CREATE TABLE normalization.supply_items (
+    supply_code  text    NOT NULL REFERENCES normalization.supplies(supply_code),
+    drug_code    text    NOT NULL REFERENCES normalization.drugs(drug_code),
+    quantity     integer NOT NULL,
+    PRIMARY KEY (supply_code, drug_code)
+);
+## Перенос данных 
+--Перенос данных
+INSERT INTO normalization.suppliers (supplier_code, supplier_name)
+SELECT DISTINCT supplier_code, supplier_name FROM normalization.source_data;
+
+INSERT INTO normalization.supplies (supply_code, supplier_code)
+SELECT DISTINCT supply_code, supplier_code FROM normalization.source_data;
+
+INSERT INTO normalization.manufacturers (manufacturer_code, manufacturer_name)
+SELECT DISTINCT manufacturer_code, manufacturer_name FROM normalization.source_data;
+
+INSERT INTO normalization.drugs (drug_code, drug_name, manufacturer_code)
+SELECT DISTINCT drug_code, drug_name, manufacturer_code FROM normalization.source_data;
+
+INSERT INTO normalization.supply_items (supply_code, drug_code, quantity)
+SELECT supply_code, drug_code, quantity FROM normalization.source_data;
+
+#
+
