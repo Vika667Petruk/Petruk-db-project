@@ -71,5 +71,107 @@
 Проверка БКНФ. Каждое отношение имеет простой ключ (Поставщики, Поставки, Производители, Препараты) — БКНФ выполняется автоматически. В ПозицииПоставок единственная нетривиальная зависимость — (Поставка, Препарат) → Количество, детерминант — весь ключ, значит БКНФ выполнена. Все итоговые отношения в БКНФ.
 
 ##7. Реализация в PostgreSQL. 
+'''sql
+CREATE SCHEMA normalization;
+
+-- Исходная таблица (1НФ)
+CREATE TABLE normalization."ПозицииПоставок" (
+    "Поставка"              varchar(10)  NOT NULL,
+    "Поставщик"             varchar(10)  NOT NULL,
+    "НазваниеПоставщика"    varchar(100) NOT NULL,
+    "Препарат"              varchar(10)  NOT NULL,
+    "НазваниеПрепарата"     varchar(100) NOT NULL,
+    "Производитель"         varchar(10)  NOT NULL,
+    "НазваниеПроизводителя" varchar(100) NOT NULL,
+    "Количество"            integer      NOT NULL,
+    PRIMARY KEY ("Поставка", "Препарат")
+);
+
+INSERT INTO normalization."ПозицииПоставок" VALUES
+('П1','С1','Вектор','Л1','Парацетамол','М1','ФармА',100),
+('П1','С1','Вектор','Л2','Ибупрофен','М2','ФармБ',50),
+('П2','С2','Орион','Л1','Парацетамол','М1','ФармА',80),
+('П3','С1','Вектор','Л2','Ибупрофен','М2','ФармБ',60);
+
+SELECT * FROM normalization."ПозицииПоставок";
+
+-- Итоговые таблицы (3НФ)
+CREATE TABLE normalization."Поставщики" (
+    "Поставщик"          varchar(10) PRIMARY KEY,
+    "НазваниеПоставщика" varchar(100) NOT NULL
+);
+
+                        SELECT * FROM normalization."Поставщики"; 
+
+CREATE TABLE normalization."Производители" (
+    "Производитель"         varchar(10) PRIMARY KEY,
+    "НазваниеПроизводителя" varchar(100) NOT NULL
+);
+
+                           SELECT * FROM normalization."Производители";
+
+CREATE TABLE normalization."Поставки" (
+    "Поставка"   varchar(10) PRIMARY KEY,
+    "Поставщик"  varchar(10) NOT NULL REFERENCES normalization."Поставщики" ("Поставщик")
+);
+
+                           SELECT * FROM normalization."Поставки";
+
+CREATE TABLE normalization."Препараты" (
+    "Препарат"          varchar(10) PRIMARY KEY,
+    "НазваниеПрепарата" varchar(100) NOT NULL,
+    "Производитель"     varchar(10) NOT NULL REFERENCES normalization."Производители" ("Производитель")
+);
+
+                             SELECT * FROM normalization."Препараты";
+
+CREATE TABLE normalization."ПозицииПоставок_Н" (
+    "Поставка"   varchar(10) NOT NULL REFERENCES normalization."Поставки" ("Поставка"),
+    "Препарат"   varchar(10) NOT NULL REFERENCES normalization."Препараты" ("Препарат"),
+    "Количество" integer     NOT NULL,
+    PRIMARY KEY ("Поставка", "Препарат")
+);
+
+                    SELECT * FROM normalization."ПозицииПоставок_Н";
+
+-- Перенос данных
+INSERT INTO normalization."Поставщики"
+SELECT DISTINCT "Поставщик", "НазваниеПоставщика" FROM normalization."ПозицииПоставок";
+
+INSERT INTO normalization."Производители"
+SELECT DISTINCT "Производитель", "НазваниеПроизводителя" FROM normalization."ПозицииПоставок";
+
+INSERT INTO normalization."Поставки"
+SELECT DISTINCT "Поставка", "Поставщик" FROM normalization."ПозицииПоставок";
+
+INSERT INTO normalization."Препараты"
+SELECT DISTINCT "Препарат", "НазваниеПрепарата", "Производитель" FROM normalization."ПозицииПоставок";
+
+INSERT INTO normalization."ПозицииПоставок_Н"
+SELECT "Поставка", "Препарат", "Количество" FROM normalization."ПозицииПоставок";
+
+-- Восстанавливающий SELECT
+SELECT
+    поз."Поставка",
+    пос."Поставщик",
+    пс."НазваниеПоставщика",
+    пр."Препарат",
+    пр."НазваниеПрепарата",
+    пр."Производитель",
+    прз."НазваниеПроизводителя",
+    поз."Количество"
+FROM normalization."ПозицииПоставок_Н" поз
+JOIN normalization."Поставки"      пос ON пос."Поставка"  = поз."Поставка"
+JOIN normalization."Поставщики"    пс  ON пс."Поставщик"  = пос."Поставщик"
+JOIN normalization."Препараты"     пр  ON пр."Препарат"  = поз."Препарат"
+JOIN normalization."Производители" прз ON прз."Производитель" = пр."Производитель";
+
+-- Название производителя для выбранной позиции
+SELECT прз."НазваниеПроизводителя"
+FROM normalization."ПозицииПоставок_Н" поз
+JOIN normalization."Препараты"     пр  ON пр."Препарат"      = поз."Препарат"
+JOIN normalization."Производители" прз ON прз."Производитель" = пр."Производитель"
+WHERE поз."Поставка" = 'П1' AND поз."Препарат" = 'Л2';
+'''
 
 
