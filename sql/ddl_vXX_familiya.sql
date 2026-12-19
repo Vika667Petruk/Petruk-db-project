@@ -73,12 +73,16 @@ VALUES ('MED-001', 'Амоксициллин', 'таблетки 500 мг', TRUE
 INSERT INTO medicine (medicine_code, name, dosage_form)
 VALUES ('MED-002', 'Парацетамол', 'таблетки 500 мг');
 
+SELECT * FROM pharmacy.medicine;
+
 -- Партии (medicine_id = 1 и 2)
 INSERT INTO medicine_batch
     (medicine_id, batch_number, production_date, expiry_date, purchase_price)
 VALUES
     (1, 'B-2024-01', DATE '2024-01-10', DATE '2026-01-10', 120.50),
     (2, 'B-2024-02', DATE '2024-03-05', DATE '2027-03-05',  45.00);
+
+SELECT * FROM pharmacy.medicine_batch;
 
 -- Продажи (у второй комментарий не заполнен — допустимый пропуск)
 INSERT INTO sale (receipt_number, sale_date, comment)
@@ -87,11 +91,15 @@ VALUES ('R-0001', DATE '2024-06-01', 'Покупка по рецепту');
 INSERT INTO sale (receipt_number, sale_date)
 VALUES ('R-0002', DATE '2024-06-02');
 
--- Строки продаж (связанные записи)
+SELECT * FROM pharmacy.sale;
+
+-- Строки продаж
 INSERT INTO sale_item (sale_id, batch_id, quantity, unit_sale_price)
 VALUES
     (1, 1, 2, 250.00),
     (2, 2, 5,  80.00);
+
+SELECT * FROM pharmacy.sale_item;
 
 -- 3. ИЗМЕНЕНИЕ СТРУКТУРЫ (ALTER TABLE)
 -- 3.1. Добавляем препарату необязательное описание условий хранения
