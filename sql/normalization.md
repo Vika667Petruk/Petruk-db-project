@@ -75,8 +75,9 @@
 CREATE SCHEMA normalization;
 
 -- Исходная таблица (1НФ)
+
 CREATE TABLE normalization."ПозицииПоставок" (
-    "Поставка"              varchar(10)  NOT NULL,
+   "Поставка"              varchar(10)  NOT NULL,
     "Поставщик"             varchar(10)  NOT NULL,
     "НазваниеПоставщика"    varchar(100) NOT NULL,
     "Препарат"              varchar(10)  NOT NULL,
